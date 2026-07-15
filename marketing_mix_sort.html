@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Marketing Mix Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#161B33;
+    --panel:#1F2547;
+    --paper:#EDEAE1;
+    --paper-dim:#DAD6C8;
+    --product-c:#3EA88F;
+    --price-c:#F2B134;
+    --place-c:#EF6461;
+    --promotion-c:#8B7FD1;
+    --ok:#3EA88F;
+    --bad:#E4574C;
+    --shadow: 0 8px 20px rgba(0,0,0,0.25);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background: radial-gradient(circle at 15% 0%, #232a52 0%, var(--ink) 55%);
+    font-family:'Inter',sans-serif;
+    color:var(--paper);
+    min-height:100vh;
+    padding:28px 20px 60px;
+  }
+  .wrap{max-width:1100px;margin:0 auto;}
+
+  header{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:16px;
+    border-bottom:3px solid var(--paper-dim);
+    padding-bottom:18px;
+    margin-bottom:24px;
+  }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--price-c);
+    font-weight:700;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Anton',sans-serif;
+    font-weight:400;
+    text-transform:uppercase;
+    letter-spacing:.02em;
+    font-size:clamp(28px,4.5vw,46px);
+    margin:0;
+    line-height:1;
+  }
+  .scorebox{
+    background:var(--panel);
+    border:2px solid var(--paper-dim);
+    border-radius:10px;
+    padding:10px 18px;
+    text-align:center;
+    min-width:150px;
+  }
+  .scorebox .num{
+    font-family:'Anton',sans-serif;
+    font-size:30px;
+    color:var(--price-c);
+    line-height:1;
+  }
+  .scorebox .lbl{
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+  }
+
+  .instructions{
+    font-size:15px;
+    line-height:1.55;
+    color:var(--paper-dim);
+    max-width:760px;
+    margin-bottom:22px;
+  }
+
+  #tileBank{
+    background:var(--panel);
+    border:2px dashed var(--paper-dim);
+    border-radius:14px;
+    padding:16px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    min-height:74px;
+    margin-bottom:26px;
+  }
+  #tileBank.empty::before{
+    content:"All tiles placed \2014 hit Check My Work below.";
+    color:var(--paper-dim);
+    font-size:13px;
+    font-style:italic;
+    padding:8px 4px;
+  }
+
+  .tile{
+    background:var(--paper);
+    color:var(--ink);
+    font-weight:600;
+    font-size:13.5px;
+    line-height:1.35;
+    padding:10px 14px;
+    border-radius:8px;
+    box-shadow:var(--shadow);
+    cursor:grab;
+    user-select:none;
+    touch-action:none;
+    max-width:230px;
+    border:2px solid transparent;
+    transition: box-shadow .15s, transform .15s;
+  }
+  .tile:active{cursor:grabbing;}
+  .tile.dragging{
+    position:fixed;
+    z-index:999;
+    pointer-events:none;
+    box-shadow:0 16px 30px rgba(0,0,0,0.4);
+    transform:scale(1.04) rotate(-1.5deg);
+  }
+  .tile.correct{
+    background:var(--ok);
+    color:#fff;
+    cursor:default;
+    border-color:#2c7d68;
+  }
+  .tile.correct::after{
+    content:" \2713";
+    font-weight:800;
+  }
+  .tile.incorrect{
+    animation: shake .45s;
+    border-color:var(--bad);
+  }
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    20%{transform:translateX(-6px);}
+    40%{transform:translateX(6px);}
+    60%{transform:translateX(-4px);}
+    80%{transform:translateX(4px);}
+  }
+
+  .bins{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:18px;
+  }
+  @media (max-width:640px){
+    .bins{grid-template-columns:1fr;}
+  }
+
+  .bin{
+    border-radius:14px;
+    background:var(--panel);
+    border:2px solid var(--paper-dim);
+    min-height:150px;
+    overflow:hidden;
+  }
+  .bin-head{
+    font-family:'Anton',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+    font-size:22px;
+    padding:10px 16px;
+    color:#161B33;
+  }
+  .bin-sub{
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    opacity:.75;
+    display:block;
+    margin-top:-2px;
+  }
+  .bin[data-category="Product"] .bin-head{background:var(--product-c);}
+  .bin[data-category="Price"] .bin-head{background:var(--price-c);}
+  .bin[data-category="Place"] .bin-head{background:var(--place-c);}
+  .bin[data-category="Promotion"] .bin-head{background:var(--promotion-c);}
+
+  .bin-body{
+    padding:14px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    min-height:90px;
+  }
+  .bin.hover{
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.5);
+  }
+
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-top:26px;
+    align-items:center;
+  }
+  button{
+    font-family:'Inter',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:.02em;
+    border:none;
+    border-radius:9px;
+    padding:13px 22px;
+    cursor:pointer;
+    transition:transform .1s, opacity .1s;
+  }
+  button:active{transform:scale(.97);}
+  #checkBtn{background:var(--price-c);color:#161B33;}
+  #resetBtn{background:transparent;color:var(--paper-dim);border:2px solid var(--paper-dim);}
+  #checkBtn:disabled{opacity:.5;cursor:not-allowed;}
+
+  #feedback{
+    font-size:14px;
+    font-weight:600;
+    color:var(--paper-dim);
+    min-height:20px;
+  }
+  #feedback.win{color:var(--ok);font-size:16px;}
+
+  .celebrate{
+    animation:pop .5s;
+  }
+  @keyframes pop{
+    0%{transform:scale(1);}
+    30%{transform:scale(1.03);}
+    100%{transform:scale(1);}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Marketing Unit &middot; Sorting Activity</div>
+      <h1>The Marketing Mix Challenge</h1>
+    </div>
+    <div class="scorebox">
+      <div class="num" id="scoreNum">0 / 16</div>
+      <div class="lbl">Correctly Sorted</div>
+    </div>
+  </header>
+
+  <p class="instructions">
+    Every business decision below fits into one of the <strong>4 Ps</strong>: Product, Price, Place, or Promotion.
+    Drag each tile from the shelf into the department where it belongs, then click <strong>Check My Work</strong>.
+    Correct tiles lock in green. Incorrect tiles shake and go back to the shelf &mdash; keep sorting until you reach 16/16.
+  </p>
+
+  <div id="tileBank"></div>
+
+  <div class="bins">
+    <div class="bin" data-category="Product">
+      <div class="bin-head">Product<span class="bin-sub">What the company makes/offers</span></div>
+      <div class="bin-body" data-dropzone></div>
+    </div>
+    <div class="bin" data-category="Price">
+      <div class="bin-head">Price<span class="bin-sub">What it costs / how it's charged</span></div>
+      <div class="bin-body" data-dropzone></div>
+    </div>
+    <div class="bin" data-category="Place">
+      <div class="bin-head">Place<span class="bin-sub">Where/how it's sold or delivered</span></div>
+      <div class="bin-body" data-dropzone></div>
+    </div>
+    <div class="bin" data-category="Promotion">
+      <div class="bin-head">Promotion<span class="bin-sub">How it's advertised/marketed</span></div>
+      <div class="bin-body" data-dropzone></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="checkBtn">Check My Work</button>
+    <button id="resetBtn">Reset &amp; Shuffle</button>
+    <div id="feedback"></div>
+  </div>
+
+</div>
+
+<script>
+const ITEMS = [
+  { text: "Apple adds a new titanium finish option to the iPhone", cat: "Product" },
+  { text: "Nike redesigns a running shoe with better arch support", cat: "Product" },
+  { text: "McDonald's adds a new chicken sandwich to the menu", cat: "Product" },
+  { text: "Netflix launches a feature to download shows for offline viewing", cat: "Product" },
+
+  { text: "Amazon offers a discount on items for Prime members", cat: "Price" },
+  { text: "McDonald's launches a $5 value meal deal", cat: "Price" },
+  { text: "Netflix creates three subscription tiers: Basic, Standard, and Premium", cat: "Price" },
+  { text: "Starbucks charges an extra fee for oat milk substitutions", cat: "Price" },
+
+  { text: "Target opens new store locations in growing suburban areas", cat: "Place" },
+  { text: "Amazon offers same-day delivery in major cities", cat: "Place" },
+  { text: "Nike sells its shoes through Foot Locker and Dick's Sporting Goods", cat: "Place" },
+  { text: "Starbucks opens a small café location inside Target stores", cat: "Place" },
+
+  { text: "Coca-Cola runs a commercial during the Super Bowl", cat: "Promotion" },
+  { text: "Nike launches a new \"Just Do It\" ad campaign", cat: "Promotion" },
+  { text: "McDonald's includes a movie-themed toy with Happy Meals", cat: "Promotion" },
+  { text: "Starbucks partners with social media influencers to promote a new drink", cat: "Promotion" },
+];
+
+const tileBank = document.getElementById('tileBank');
+const bins = Array.from(document.querySelectorAll('.bin'));
+const scoreNum = document.getElementById('scoreNum');
+const feedback = document.getElementById('feedback');
+const checkBtn = document.getElementById('checkBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+let dragTile = null, offsetX = 0, offsetY = 0, startParent = null, placeholder = null;
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function buildTiles(){
+  tileBank.innerHTML = '';
+  bins.forEach(b => b.querySelector('[data-dropzone]').innerHTML = '');
+  const order = shuffle(ITEMS);
+  order.forEach((item,i) => {
+    const t = document.createElement('div');
+    t.className = 'tile';
+    t.textContent = item.text;
+    t.dataset.cat = item.cat;
+    t.id = 'tile-' + i;
+    t.addEventListener('pointerdown', onPointerDown);
+    tileBank.appendChild(t);
+  });
+  updateBankEmptyState();
+  updateScore(false);
+  feedback.textContent = '';
+  feedback.className = '';
+}
+
+function updateBankEmptyState(){
+  tileBank.classList.toggle('empty', tileBank.children.length === 0);
+}
+
+function onPointerDown(e){
+  const tile = e.currentTarget;
+  if(tile.classList.contains('correct')) return;
+  dragTile = tile;
+  startParent = tile.parentElement;
+  const rect = tile.getBoundingClientRect();
+  offsetX = e.clientX - rect.left;
+  offsetY = e.clientY - rect.top;
+
+  placeholder = document.createElement('div');
+  placeholder.style.width = rect.width + 'px';
+  placeholder.style.height = rect.height + 'px';
+  placeholder.style.opacity = '0';
+  startParent.insertBefore(placeholder, tile);
+
+  document.body.appendChild(tile);
+  tile.style.width = rect.width + 'px';
+  tile.style.left = rect.left + 'px';
+  tile.style.top = rect.top + 'px';
+  tile.classList.add('dragging');
+
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+}
+
+function onPointerMove(e){
+  if(!dragTile) return;
+  dragTile.style.left = (e.clientX - offsetX) + 'px';
+  dragTile.style.top = (e.clientY - offsetY) + 'px';
+
+  bins.forEach(b => b.classList.remove('hover'));
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const bin = el && el.closest('.bin');
+  if(bin) bin.classList.add('hover');
+}
+
+function onPointerUp(e){
+  if(!dragTile) return;
+  window.removeEventListener('pointermove', onPointerMove);
+  window.removeEventListener('pointerup', onPointerUp);
+
+  dragTile.classList.remove('dragging');
+  dragTile.style.position = '';
+  dragTile.style.left = '';
+  dragTile.style.top = '';
+  dragTile.style.width = '';
+
+  bins.forEach(b => b.classList.remove('hover'));
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const bin = el && el.closest('.bin');
+
+  if(bin){
+    bin.querySelector('[data-dropzone]').appendChild(dragTile);
+    placeholder.remove();
+  } else {
+    startParent.insertBefore(dragTile, placeholder);
+    placeholder.remove();
+  }
+  updateBankEmptyState();
+  dragTile = null;
+}
+
+function updateScore(animate){
+  const correctCount = document.querySelectorAll('.tile.correct').length;
+  scoreNum.textContent = correctCount + ' / ' + ITEMS.length;
+  if(animate){
+    scoreNum.parentElement.classList.remove('celebrate');
+    void scoreNum.parentElement.offsetWidth;
+    scoreNum.parentElement.classList.add('celebrate');
+  }
+  return correctCount;
+}
+
+checkBtn.addEventListener('click', () => {
+  let anyChecked = false;
+  bins.forEach(bin => {
+    const cat = bin.dataset.category;
+    Array.from(bin.querySelectorAll('.tile:not(.correct)')).forEach(tile => {
+      anyChecked = true;
+      if(tile.dataset.cat === cat){
+        tile.classList.add('correct');
+      } else {
+        tile.classList.add('incorrect');
+        setTimeout(() => {
+          tile.classList.remove('incorrect');
+          tileBank.appendChild(tile);
+          updateBankEmptyState();
+        }, 450);
+      }
+    });
+  });
+
+  const correctCount = updateScore(true);
+
+  if(!anyChecked && correctCount < ITEMS.length){
+    feedback.className = '';
+    feedback.textContent = 'Place at least one tile in a department before checking.';
+  } else if(correctCount === ITEMS.length){
+    feedback.className = 'win';
+    feedback.textContent = '\uD83C\uDFC6 16/16 — You\'ve mastered the Marketing Mix!';
+  } else {
+    feedback.className = '';
+    feedback.textContent = 'Nice work — ' + correctCount + ' of ' + ITEMS.length + ' correct so far. Fix the ones that bounced back and check again.';
+  }
+});
+
+resetBtn.addEventListener('click', buildTiles);
+
+buildTiles();
+</script>
+</body>
+</html>
